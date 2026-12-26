@@ -763,19 +763,19 @@ def render_vote_confirmation(votes: list[Vote]) -> None:
     plural = "s" if total > 1 else ""
 
     st.markdown(
-        f"""
-        <div class="confirm-card">
-            <div class="confirm-label">✅ Pari {verb} !</div>
-            <p class="confirm-main">
-                Merci {html.escape(last_vote["prenom"])}, tu mises sur<br/>
-                <span>{emoji} {html.escape(last_vote["option_label"])}</span>
-            </p>
-            {extra_html}
-            <div class="secret-lock-badge">
-                🔒 Les votes des autres restent secrets jusqu'à l'annonce officielle ({total} pari{plural} enregistré{plural})
-            </div>
-        </div>
-        """,
+        (
+            f'<div class="confirm-card">'
+            f'<div class="confirm-label">✅ Pari {verb} !</div>'
+            f'<p class="confirm-main">'
+            f'Merci {html.escape(last_vote["prenom"])}, tu mises sur<br/>'
+            f'<span>{emoji} {html.escape(last_vote["option_label"])}</span>'
+            f"</p>"
+            f"{extra_html}"
+            f'<div class="secret-lock-badge">'
+            f"🔒 Les votes des autres restent secrets jusqu'à l'annonce officielle ({total} pari{plural} enregistré{plural})"
+            f"</div>"
+            f"</div>"
+        ),
         unsafe_allow_html=True,
     )
 
@@ -1112,18 +1112,18 @@ def render_results_dashboard(
         bar_cls = "bar-fill is-official" if is_official else ("bar-fill is-leader" if is_leader else "bar-fill")
 
         st.markdown(
-            f"""
-            <div class="{' '.join(card_classes)}">
-                <div class="poll-top">
-                    <div class="poll-name">{opt.emoji} {html.escape(opt.label)} {badges}</div>
-                    <div class="poll-stats">{pct:.0f}%<span>({count} vote{'s' if count > 1 else ''})</span></div>
-                </div>
-                <div class="bar-track">
-                    <div class="{bar_cls}" style="width: {pct:.1f}%;"></div>
-                </div>
-                {voters_html}
-            </div>
-            """,
+            (
+                f'<div class="{" ".join(card_classes)}">'
+                f'<div class="poll-top">'
+                f'<div class="poll-name">{opt.emoji} {html.escape(opt.label)} {badges}</div>'
+                f'<div class="poll-stats">{pct:.0f}%<span>({count} vote{"s" if count > 1 else ""})</span></div>'
+                f"</div>"
+                f'<div class="bar-track">'
+                f'<div class="{bar_cls}" style="width: {pct:.1f}%;"></div>'
+                f"</div>"
+                f"{voters_html}"
+                f"</div>"
+            ),
             unsafe_allow_html=True,
         )
 
