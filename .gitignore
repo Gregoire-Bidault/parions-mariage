@@ -1,0 +1,10 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Secrets & local fallback data (never commit!)
+.streamlit/secrets.toml
+data/
+*.json
