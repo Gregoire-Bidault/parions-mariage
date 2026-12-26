@@ -3,8 +3,11 @@ from __future__ import annotations
 import csv
 import html
 import io
+import logging
 from collections import defaultdict
 from datetime import datetime
+
+logger = logging.getLogger(__name__)
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -1301,26 +1304,49 @@ def render_admin_panel(votes: list[Vote], state: AppState) -> None:
                 st.rerun()
 
 
+def _describe_gsheets_error(exc: Exception) -> str:
+    """Return a concise, secret-safe diagnostic label for Streamlit Cloud debugging."""
+    err_name = type(exc).__name__
+    msg = str(exc)
+    msg_lower = msg.lower()
+    if isinstance(exc, PermissionError) or "403" in msg or "permission" in msg_lower or "does not have permission" in msg_lower:
+        return f"Accès refusé ({err_name}) — vérifie que la Google Sheet est bien partagée en Éditeur avec le client_email du compte de service et que les APIs Sheets/Drive sont activées."
+    if "404" in msg or "not found" in msg_lower or "spreadsheetnotfound" in err_name.lower():
+        return f"Feuille introuvable ({err_name}) — vérifie spreadsheet_url et que la feuille est partagée avec client_email."
+    if "private" in msg_lower or "pem" in msg_lower or "padding" in msg_lower or "deserialize" in msg_lower or "key" in msg_lower and "value" in err_name.lower():
+        return f"Clé privée invalide ({err_name}) — vérifie le champ private_key dans [gcp_service_account] (guillemets et \\n)."
+    if "invalid_grant" in msg_lower or "jwt" in msg_lower:
+        return f"Authentification Google refusée ({err_name}) — vérifie private_key et client_email."
+    if "api has not been used" in msg_lower or "disabled" in msg_lower:
+        return f"API Google désactivée ({err_name}) — active Google Sheets API et Google Drive API sur le projet GCP."
+    safe_msg = "" if "PRIVATE KEY" in msg else msg[:180]
+    return f"Détail technique : {err_name}" + (f" ({safe_msg})" if safe_msg else "")
+
+
 def main() -> None:
     inject_styles()
 
+    load_error: str | None = None
     try:
         state = load_state()
-    except Exception:
-        st.error(
-            "Impossible de charger l'état de l'appli depuis Google Sheets. "
-            "Vérifie la configuration des Secrets."
-        )
+    except Exception as exc:
+        logger.exception("Failed to load app state from Google Sheets")
+        load_error = _describe_gsheets_error(exc)
         state = AppState()
 
     try:
         votes = load_votes()
-    except Exception:
-        st.error(
-            "Impossible de charger les votes depuis Google Sheets pour le moment. "
-            "Vérifie la configuration des Secrets et le partage de la feuille avec le compte de service."
-        )
+    except Exception as exc:
+        logger.exception("Failed to load votes from Google Sheets")
+        if load_error is None:
+            load_error = _describe_gsheets_error(exc)
         votes = []
+
+    if load_error:
+        st.error(
+            "Impossible de se connecter à Google Sheets pour le moment.\n\n"
+            f"{load_error}"
+        )
 
     render_hero(state)
     if not state.revealed:

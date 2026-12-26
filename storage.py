@@ -3,6 +3,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
@@ -93,6 +94,15 @@ def get_storage_backend() -> str:
     return "gsheets" if is_gsheets_configured() else "local"
 
 
+def _extract_spreadsheet_id(spreadsheet_url: str, spreadsheet_id: str) -> str:
+    if spreadsheet_id:
+        return spreadsheet_id.strip()
+    match = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", spreadsheet_url)
+    if match:
+        return match.group(1)
+    return ""
+
+
 @st.cache_resource(show_spinner=False)
 def _get_spreadsheet(
     sa_key: tuple[tuple[str, Any], ...],
@@ -102,16 +112,23 @@ def _get_spreadsheet(
     import gspread
     from google.oauth2.service_account import Credentials
 
+    sa_dict = dict(sa_key)
+    if "private_key" in sa_dict and isinstance(sa_dict["private_key"], str):
+        sa_dict["private_key"] = sa_dict["private_key"].replace("\\n", "\n").strip()
+
     scopes = [
         "https://www.googleapis.com/auth/spreadsheets",
         "https://www.googleapis.com/auth/drive",
     ]
-    creds = Credentials.from_service_account_info(dict(sa_key), scopes=scopes)
+    creds = Credentials.from_service_account_info(sa_dict, scopes=scopes)
     client = gspread.authorize(creds)
 
+    parsed_id = _extract_spreadsheet_id(spreadsheet_url, spreadsheet_id)
+    if parsed_id:
+        return client.open_by_key(parsed_id)
     if spreadsheet_url:
         return client.open_by_url(spreadsheet_url)
-    return client.open_by_key(spreadsheet_id)
+    raise ValueError("Missing spreadsheet_url or spreadsheet_id in [gsheets] secrets.")
 
 
 def _open_spreadsheet():
