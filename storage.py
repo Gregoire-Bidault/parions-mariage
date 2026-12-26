@@ -115,6 +115,9 @@ def _get_spreadsheet(
     sa_dict = dict(sa_key)
     if "private_key" in sa_dict and isinstance(sa_dict["private_key"], str):
         sa_dict["private_key"] = sa_dict["private_key"].replace("\\n", "\n").strip()
+    # Guard against the common oauth2.google.com typo (correct endpoint is oauth2.googleapis.com)
+    if sa_dict.get("token_uri") == "https://oauth2.google.com/token":
+        sa_dict["token_uri"] = "https://oauth2.googleapis.com/token"
 
     scopes = [
         "https://www.googleapis.com/auth/spreadsheets",
